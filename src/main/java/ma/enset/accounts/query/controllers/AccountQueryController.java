@@ -2,11 +2,16 @@ package ma.enset.accounts.query.controllers;
 
 import ma.enset.accounts.common.dtos.AccountStatementResponseDTO;
 import ma.enset.accounts.query.entities.Account;
+import ma.enset.accounts.query.entities.AccountOperation;
 import ma.enset.accounts.query.queries.GetAccountStatementQuery;
 import ma.enset.accounts.query.queries.GetAllAccountsQuery;
+import ma.enset.accounts.query.queries.WatchEventQuery;
 import org.axonframework.messaging.responsetypes.ResponseTypes;
 import org.axonframework.queryhandling.QueryGateway;
+import org.axonframework.queryhandling.SubscriptionQueryResult;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -31,5 +36,19 @@ public class AccountQueryController {
     public CompletableFuture<AccountStatementResponseDTO> statement(@PathVariable String accountId) {
         return queryGateway.query(new GetAccountStatementQuery(accountId),
                 ResponseTypes.instanceOf(AccountStatementResponseDTO.class));
+    }
+
+    @GetMapping(value = "/watch/{accountId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<AccountOperation> watch(@PathVariable String accountId) {
+        SubscriptionQueryResult<List<AccountOperation>, AccountOperation> result =
+                queryGateway.subscriptionQuery(
+                        new WatchEventQuery(accountId),
+                        ResponseTypes.multipleInstancesOf(AccountOperation.class),
+                        ResponseTypes.instanceOf(AccountOperation.class));
+
+        return result.initialResult()
+                .flatMapMany(Flux::fromIterable)
+                .concatWith(result.updates())
+                .doFinally(signal -> result.close());
     }
 }

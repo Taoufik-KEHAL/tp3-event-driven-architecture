@@ -4,10 +4,12 @@ import ma.enset.accounts.common.enums.OperationType;
 import ma.enset.accounts.common.events.*;
 import ma.enset.accounts.query.entities.Account;
 import ma.enset.accounts.query.entities.AccountOperation;
+import ma.enset.accounts.query.queries.WatchEventQuery;
 import ma.enset.accounts.query.repositories.AccountOperationRepository;
 import ma.enset.accounts.query.repositories.AccountRepository;
 import org.axonframework.eventhandling.EventHandler;
 import org.axonframework.eventhandling.Timestamp;
+import org.axonframework.queryhandling.QueryUpdateEmitter;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -17,11 +19,13 @@ public class AccountEventHandler {
 
     private final AccountRepository accountRepository;
     private final AccountOperationRepository operationRepository;
-
+    private QueryUpdateEmitter queryUpdateEmitter;
     public AccountEventHandler(AccountRepository accountRepository,
-                               AccountOperationRepository operationRepository) {
+                               AccountOperationRepository operationRepository, QueryUpdateEmitter queryUpdateEmitter) {
         this.accountRepository = accountRepository;
         this.operationRepository = operationRepository;
+        this.queryUpdateEmitter = queryUpdateEmitter;
+        this.queryUpdateEmitter = queryUpdateEmitter;
     }
 
     @EventHandler
@@ -47,10 +51,13 @@ public class AccountEventHandler {
         Account account = accountRepository.findById(event.accountId()).orElseThrow();
         account.setBalance(account.getBalance() + event.amount());
         accountRepository.save(account);
-        operationRepository.save(AccountOperation.builder()
+        AccountOperation operation= operationRepository.save(AccountOperation.builder()
                 .date(timestamp).amount(event.amount()).currency(event.currency())
                 .type(OperationType.CREDIT).account(account)
                 .build());
+        queryUpdateEmitter.emit(WatchEventQuery.class,
+                query -> query.accountId().equals(event.accountId()),
+                operation);
     }
 
     @EventHandler
@@ -58,10 +65,13 @@ public class AccountEventHandler {
         Account account = accountRepository.findById(event.accountId()).orElseThrow();
         account.setBalance(account.getBalance() - event.amount());
         accountRepository.save(account);
-        operationRepository.save(AccountOperation.builder()
+        AccountOperation operation= operationRepository.save(AccountOperation.builder()
                 .date(timestamp).amount(event.amount()).currency(event.currency())
                 .type(OperationType.DEBIT).account(account)
                 .build());
+        queryUpdateEmitter.emit(WatchEventQuery.class,
+                query -> query.accountId().equals(event.accountId()),
+                operation);
     }
 
     @EventHandler
