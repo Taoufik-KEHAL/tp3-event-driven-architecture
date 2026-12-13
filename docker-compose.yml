@@ -1,3 +1,5 @@
+name: tp3-event-driven-architecture
+
 services:
   postgres:
     image: postgres:17
@@ -22,5 +24,20 @@ services:
     depends_on:
       - postgres
 
+  axonserver:
+    image: axoniq/axonserver
+    container_name: tp3-axonserver
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    volumes:
+      - axonserver-data:/axonserver/data
+      - axonserver-events:/axonserver/events
+
 volumes:
   postgres-data:
+  axonserver-data:
+  axonserver-events:
+
