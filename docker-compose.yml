@@ -25,7 +25,7 @@ services:
       - postgres
 
   axonserver:
-    image: axoniq/axonserver
+    image: axoniq/axonserver:2025.1.5
     container_name: tp3-axonserver
     environment:
       AXONIQ_AXONSERVER_STANDALONE: "true"

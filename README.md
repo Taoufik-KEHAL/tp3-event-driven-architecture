@@ -156,11 +156,5 @@ curl -N http://localhost:8066/query/accounts/watch/<accountId>
 - **Temps réel** : `spring.mvc.async.request-timeout=-1` évite que le serveur coupe le flux SSE au bout de 30 secondes.
 - **Docker Compose** : le nom de projet est fixé (`name:`) pour que les conteneurs et les volumes restent les mêmes
   quel que soit le nom du dossier.
-- **Licence d'Axon Server** : les versions récentes d'Axon Server affichent une évaluation de 14 jours sans licence ;
-  l'usage en développement relève du plan Developer gratuit d'AxonIQ. Sans Axon Server, l'application fonctionne aussi
-  avec l'Event Store relationnel : il suffit d'exclure de nouveau `axon-server-connector` dans le `pom.xml`.
-- **IntelliJ** : le wrapper Maven télécharge Maven 3.10, que certaines versions d'IntelliJ ne savent pas importer
-  (« Unable to create injector ») ; il faut alors choisir *Bundled (Maven 3)* dans les réglages Maven d'IntelliJ.
-  En ligne de commande, `./mvnw` fonctionne normalement.
 
 Les captures des tests de chaque étape se trouvent dans le dossier `captures/`.
